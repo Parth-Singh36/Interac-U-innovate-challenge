@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Transaction History</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <main class="app-container">
+
+    <header class="app-header">
+      <h1 class="app-title">Transaction History</h1>
+      <p class="app-subtitle">Add transactions below. Positive = income, negative = expense.</p>
+    </header>
+
+    <section class="card form-card">
+      <form class="transaction-form" id="transactionForm">
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="field-label" for="amount">Amount ($)</label>
+            <input
+              type="number"
+              id="amount"
+              class="field-input input-amount"
+              step="0.01"
+              placeholder="-23.45 or 120.00"
+              required
+            />
+            <div class="field-hint">Use a minus sign for expenses.</div>
+          </div>
+
+          <div class="form-field">
+            <label class="field-label" for="date">Date</label>
+            <input
+              type="date"
+              id="date"
+              class="field-input input-date"
+              required
+            />
+          </div>
+
+          <div class="form-field">
+            <label class="field-label" for="location">Merchant</label>
+            <input
+              type="text"
+              id="location"
+              class="field-input input-location"
+              placeholder="e.g., Superstore"
+              required
+            />
+          </div>
+
+          <div class="form-field">
+            <label class="field-label" for="account">Account</label>
+            <input
+              type="text"
+              id="account"
+              class="field-input input-account"
+              placeholder="e.g., Chequing"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="button submit-button">Add Transaction</button>
+
+          <button type="button" class="button secondary-button" id="loadHistoryButton">
+            Load History
+          </button>
+
+          <button type="button" class="button secondary-button" id="retrocheckButton">
+            Retrocheck 
+          </button>
+        </div>
+
+        <div class="status-row" id="statusRow" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <section class="card history-card transaction-history">
+      <div class="history-header">
+        <h2 class="history-title">History</h2>
+
+        <div class="history-controls">
+          <label class="control-label">
+            Sort
+            <select class="control-select" id="sortSelect">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="amount_desc">Amount (high → low)</option>
+              <option value="amount_asc">Amount (low → high)</option>
+            </select>
+          </label>
+
+          <label class="control-label">
+            Search
+            <input class="control-input" id="searchInput" type="text" placeholder="Location or account..." />
+          </label>
+
+          <button type="button" class="button secondary-button" id="refreshFlaggedButton">
+            Refresh Flagged
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="transaction-table">
+          <thead>
+            <tr class="table-header-row">
+              <th class="col-amount">Amount</th>
+              <th class="col-date">Date</th>
+              <th class="col-location">Merchant</th>
+              <th class="col-account">Account</th>
+              <th class="col-risk">Risk</th>
+            </tr>
+          </thead>
+          <tbody id="transactionTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="summary-row">
+        <div class="summary-item">
+          <span class="summary-label">Net</span>
+          <span class="summary-value" id="netValue">$0.00</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Income</span>
+          <span class="summary-value" id="incomeValue">$0.00</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Expenses</span>
+          <span class="summary-value" id="expenseValue">$0.00</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Count</span>
+          <span class="summary-value" id="countValue">0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fraud Review Panel -->
+    <section class="card review-card fraud-review">
+      <div class="review-header">
+        <h2 class="review-title">Fraud Review (Flagged)</h2>
+        <p class="review-subtitle">Verify flagged transactions as fraud or not fraud.</p>
+      </div>
+
+      <div class="review-controls">
+        <label class="control-label">
+          Minimum label
+          <select class="control-select" id="minLabelSelect">
+            <option value="medium" selected>Medium + High</option>
+            <option value="high">High only</option>
+          </select>
+        </label>
+
+        <button type="button" class="button secondary-button" id="loadFlaggedButton">
+          Load Flagged
+        </button>
+      </div>
+
+      <div class="review-list" id="flaggedList"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // -----------------------------
+    // Config
+    // -----------------------------
+    const API_BASE = "http://127.0.0.1:8000";
+
+    // -----------------------------
+    // Elements
+    // -----------------------------
+    const form = document.getElementById("transactionForm");
+    const tableBody = document.getElementById("transactionTableBody");
+    const sortSelect = document.getElementById("sortSelect");
+    const searchInput = document.getElementById("searchInput");
+
+    const netValue = document.getElementById("netValue");
+    const incomeValue = document.getElementById("incomeValue");
+    const expenseValue = document.getElementById("expenseValue");
+    const countValue = document.getElementById("countValue");
+
+    const statusRow = document.getElementById("statusRow");
+
+    const loadHistoryButton = document.getElementById("loadHistoryButton");
+    const retrocheckButton = document.getElementById("retrocheckButton");
+    const refreshFlaggedButton = document.getElementById("refreshFlaggedButton");
+
+    const minLabelSelect = document.getElementById("minLabelSelect");
+    const loadFlaggedButton = document.getElementById("loadFlaggedButton");
+    const flaggedList = document.getElementById("flaggedList");
+
+    // -----------------------------
+    // Local state
+    // transactions: { id, amount, date, location, account, risk? }
+    // risk: { label, risk_score, reasons[] }
+    // -----------------------------
+    let transactions = [];
+
+    // -----------------------------
+    // Helpers
+    // -----------------------------
+    function setStatus(msg, kind = "info") {
+      statusRow.textContent = msg;
+      statusRow.className = `status-row status-${kind}`;
+    }
+
+    function formatMoney(n) {
+      const sign = n < 0 ? "-" : "";
+      const abs = Math.abs(n);
+      return `${sign}$${abs.toFixed(2)}`;
+    }
+
+    function isoDate(d) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function riskBadgeHTML(risk) {
+      if (!risk) return `<span class="risk-badge risk-none">—</span>`;
+
+      const label = (risk.label || "").toLowerCase();
+      const score = typeof risk.risk_score === "number" ? risk.risk_score : null;
+
+      const cls =
+        label === "high" ? "risk-high" :
+        label === "medium" ? "risk-medium" :
+        label === "low" ? "risk-low" :
+        "risk-none";
+
+      const scoreText = (score === null) ? "" : ` (${Math.round(score * 100)}%)`;
+
+      return `<span class="risk-badge ${cls}">${label || "—"}${scoreText}</span>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    // -----------------------------
+    // Render
+    // -----------------------------
+    function getFilteredTransactions() {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) return [...transactions];
+      return transactions.filter(t =>
+        t.location.toLowerCase().includes(q) || t.account.toLowerCase().includes(q)
+      );
+    }
+
+    function sortTransactions(list) {
+      const mode = sortSelect.value;
+
+      if (mode === "newest") return list.sort((a, b) => b.date.localeCompare(a.date));
+      if (mode === "oldest") return list.sort((a, b) => a.date.localeCompare(b.date));
+      if (mode === "amount_desc") return list.sort((a, b) => b.amount - a.amount);
+      if (mode === "amount_asc") return list.sort((a, b) => a.amount - b.amount);
+      return list;
+    }
+
+    function renderTable() {
+      tableBody.innerHTML = "";
+
+      const filtered = getFilteredTransactions();
+      const sorted = sortTransactions(filtered);
+
+      for (const t of sorted) {
+        const row = document.createElement("tr");
+        row.classList.add("transaction-row");
+
+        const amountClass = t.amount < 0 ? "is-negative" : "is-positive";
+
+        // highlight if flagged
+        if (t.risk && (t.risk.label === "medium" || t.risk.label === "high")) {
+          row.classList.add("is-flagged");
+        }
+
+        row.innerHTML = `
+          <td class="cell-amount ${amountClass}">${formatMoney(t.amount)}</td>
+          <td class="cell-date">${escapeHtml(t.date)}</td>
+          <td class="cell-location">${escapeHtml(t.location)}</td>
+          <td class="cell-account">${escapeHtml(t.account)}</td>
+          <td class="cell-risk">${riskBadgeHTML(t.risk)}</td>
+        `;
+
+        tableBody.appendChild(row);
+      }
+
+      renderSummary(sorted);
+    }
+
+    function renderSummary(list) {
+      let net = 0;
+      let income = 0;
+      let expense = 0;
+
+      for (const t of list) {
+        net += t.amount;
+        if (t.amount >= 0) income += t.amount;
+        else expense += Math.abs(t.amount);
+      }
+
+      netValue.textContent = formatMoney(net);
+      incomeValue.textContent = formatMoney(income);
+      expenseValue.textContent = formatMoney(-expense).replace("-", "");
+      countValue.textContent = String(list.length);
+
+      netValue.classList.toggle("is-negative", net < 0);
+      netValue.classList.toggle("is-positive", net >= 0);
+    }
+
+    function renderFlaggedList(items) {
+      flaggedList.innerHTML = "";
+
+      if (!items || items.length === 0) {
+        flaggedList.innerHTML = `<div class="review-empty">No flagged transactions found.</div>`;
+        return;
+      }
+
+      for (const item of items) {
+        const tx = item.transaction;
+        const asmt = item.assessment;
+        const fb = item.feedback;
+
+        const fbText = fb
+          ? (fb.is_fraud ? "Marked: Fraud" : "Marked: Not fraud")
+          : "Unverified";
+
+        const reasons = (asmt.reasons || []).map(r => `<li class="reason-item">${escapeHtml(r)}</li>`).join("");
+
+        const card = document.createElement("div");
+        card.className = "review-item";
+        card.innerHTML = `
+          <div class="review-item-header">
+            <div class="review-item-main">
+              <div class="review-item-line">
+                <span class="review-amount ${tx.amount < 0 ? "is-negative" : "is-positive"}">${formatMoney(tx.amount)}</span>
+                <span class="review-date">${escapeHtml(tx.date_iso.slice(0, 10))}</span>
+                <span class="review-risk">${riskBadgeHTML({ label: asmt.label, risk_score: asmt.risk_score })}</span>
+              </div>
+              <div class="review-item-line secondary">
+                <span class="review-location">${escapeHtml(tx.location)}</span>
+                <span class="review-account">${escapeHtml(tx.account)}</span>
+                <span class="review-status">${escapeHtml(fbText)}</span>
+              </div>
+            </div>
+
+            <div class="review-actions">
+              <button class="button review-button fraud-button" data-txid="${escapeHtml(tx.id)}" data-isfraud="true">
+                Fraud
+              </button>
+              <button class="button review-button notfraud-button" data-txid="${escapeHtml(tx.id)}" data-isfraud="false">
+                Not fraud
+              </button>
+            </div>
+          </div>
+
+          <details class="review-details">
+            <summary class="review-summary">Why was this flagged?</summary>
+            <ul class="reason-list">
+              ${reasons || "<li class='reason-item'>No reasons provided.</li>"}
+            </ul>
+          </details>
+        `;
+
+        flaggedList.appendChild(card);
+      }
+
+      // attach button handlers
+      flaggedList.querySelectorAll("button[data-txid]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const txid = btn.getAttribute("data-txid");
+          const isFraud = btn.getAttribute("data-isfraud") === "true";
+          await submitFeedback(txid, isFraud);
+          await loadFlagged();
+        });
+      });
+    }
+
+    // -----------------------------
+    // API calls
+    // -----------------------------
+    async function apiFetch(path, options = {}) {
+      const res = await fetch(`${API_BASE}${path}`, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      });
+
+      if (!res.ok) {
+        let text = "";
+        try { text = await res.text(); } catch {}
+        throw new Error(`API ${res.status}: ${text || res.statusText}`);
+      }
+      return res.json();
+    }
+
+    async function addTransactionToBackend({ amount, date, location, account }) {
+      // backend expects ISO; we send YYYY-MM-DDT00:00:00 local-ish
+      const dateIso = `${date}T00:00:00`;
+
+      const payload = {
+        amount,
+        date_iso: dateIso,
+        location,
+        account
+      };
+
+      return apiFetch("/transactions", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+    }
+
+    async function loadFlagged() {
+      setStatus("Loading flagged transactions...", "info");
+      const minLabel = minLabelSelect.value;
+      const data = await apiFetch(`/flagged?min_label=${encodeURIComponent(minLabel)}`);
+      renderFlaggedList(data.flagged || []);
+      setStatus("Flagged list updated.", "ok");
+    }
+
+    async function submitFeedback(transactionId, isFraud) {
+      setStatus("Saving feedback...", "info");
+      await apiFetch("/feedback", {
+        method: "POST",
+        body: JSON.stringify({
+          transaction_id: transactionId,
+          is_fraud: isFraud,
+          note: ""
+        })
+      });
+      setStatus("Feedback saved.", "ok");
+    }
+
+    async function runRetrocheck() {
+      setStatus("Running retrocheck (this may take a moment)...", "info");
+      const data = await apiFetch("/retrocheck", {
+        method: "POST",
+        body: JSON.stringify({ since_days: 730 })
+      });
+      setStatus(`Retrocheck complete. Reassessed: ${data.reassessed_count}`, "ok");
+      await loadFlagged();
+    }
+
+    // Optional: if you add GET /transactions on the backend, this will work.
+    async function loadHistoryFromBackendIfAvailable() {
+      try {
+        const data = await apiFetch("/transactions");
+        // expected: { transactions: [ {id, amount, date_iso, location, account, risk? } ] }
+        const arr = (data.transactions || []).map(t => ({
+          id: t.id,
+          amount: Number(t.amount),
+          date: String(t.date_iso).slice(0, 10),
+          location: t.location,
+          account: t.account,
+          risk: t.risk || null
+        }));
+        transactions = arr;
+        renderTable();
+        setStatus("Loaded history from CSV.", "ok");
+      } catch (e) {
+        // fallback: not fatal
+        setStatus("No /transactions endpoint found. History load skipped (flagged view still works).", "warn");
+      }
+    }
+
+    // -----------------------------
+    // Events
+    // -----------------------------
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const amount = parseFloat(document.getElementById("amount").value);
+      const date = document.getElementById("date").value;
+      const location = document.getElementById("location").value.trim();
+      const account = document.getElementById("account").value.trim();
+
+      if (!Number.isFinite(amount)) return;
+
+      setStatus("Submitting transaction to backend...", "info");
+
+      try {
+        const res = await addTransactionToBackend({ amount, date, location, account });
+
+        const tx = res.transaction;
+        const asmt = res.assessment;
+
+        // Insert into local table view
+        transactions.push({
+          id: tx.id,
+          amount: Number(tx.amount),
+          date: String(tx.date_iso).slice(0, 10),
+          location: tx.location,
+          account: tx.account,
+          risk: {
+            label: asmt.label,
+            risk_score: Number(asmt.risk_score),
+            reasons: asmt.reasons || []
+          }
+        });
+
+        form.reset();
+        document.getElementById("date").value = isoDate(new Date());
+
+        renderTable();
+        setStatus(`Added. Risk: ${asmt.label} (${Math.round(asmt.risk_score * 100)}%).`, asmt.label === "high" ? "warn" : "ok");
+
+        // Refresh flagged panel if needed
+        await loadFlagged();
+      } catch (err) {
+        setStatus(`Error: ${err.message}`, "error");
+      }
+    });
+
+    sortSelect.addEventListener("change", renderTable);
+    searchInput.addEventListener("input", renderTable);
+
+    loadHistoryButton.addEventListener("click", async () => {
+      await loadHistoryFromBackendIfAvailable();
+    });
+
+    retrocheckButton.addEventListener("click", async () => {
+      try {
+        await runRetrocheck();
+      } catch (err) {
+        setStatus(`Retrocheck failed: ${err.message}`, "error");
+      }
+    });
+
+    refreshFlaggedButton.addEventListener("click", async () => {
+      try {
+        await loadFlagged();
+      } catch (err) {
+        setStatus(`Failed to load flagged: ${err.message}`, "error");
+      }
+    });
+
+    loadFlaggedButton.addEventListener("click", async () => {
+      try {
+        await loadFlagged();
+      } catch (err) {
+        setStatus(`Failed to load flagged: ${err.message}`, "error");
+      }
+    });
+
+    // -----------------------------
+    // Init
+    // -----------------------------
+    window.addEventListener("DOMContentLoaded", async () => {
+      document.getElementById("date").value = isoDate(new Date());
+      setStatus("Ready. Start the Python server, then add a transaction.", "info");
+      // Load flagged on start (does not require /transactions)
+      try { await loadFlagged(); } catch {}
+    });
+  </script>
+
+</body>
+</html>

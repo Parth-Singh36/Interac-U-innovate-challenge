@@ -1,0 +1,495 @@
+/* Base layout */
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  background: #0f1318;
+  color: #e8eef6;
+}
+
+/* App container */
+.app-container {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px 16px 48px;
+}
+
+.app-header {
+  margin-bottom: 18px;
+}
+
+.app-title {
+  margin: 0 0 6px;
+  font-size: 28px;
+  letter-spacing: 0.2px;
+}
+
+.app-subtitle {
+  margin: 0;
+  opacity: 0.8;
+  font-size: 14px;
+}
+
+/* Cards */
+.card {
+  background: #151b23;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+  margin-bottom: 16px;
+}
+
+/* Form */
+.transaction-form {
+  width: 100%;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.field-input {
+  width: 100%;
+  padding: 10px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: #0f1318;
+  color: #e8eef6;
+  outline: none;
+}
+
+.field-input:focus {
+  border-color: rgba(122, 192, 255, 0.65);
+  box-shadow: 0 0 0 3px rgba(122, 192, 255, 0.18);
+}
+
+.field-hint {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.form-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.button {
+  cursor: pointer;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1d2632;
+  color: #e8eef6;
+  font-weight: 600;
+}
+
+.button:hover {
+  filter: brightness(1.08);
+}
+
+.secondary-button {
+  background: transparent;
+}
+
+/* History header + controls */
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.history-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.history-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.control-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.control-select,
+.control-input {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: #0f1318;
+  color: #e8eef6;
+  outline: none;
+}
+
+.control-select:focus,
+.control-input:focus {
+  border-color: rgba(122, 192, 255, 0.65);
+  box-shadow: 0 0 0 3px rgba(122, 192, 255, 0.18);
+}
+
+/* Table */
+.table-wrap {
+  overflow: auto;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.transaction-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.table-header-row th {
+  text-align: left;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  opacity: 0.75;
+  padding: 12px 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.transaction-row td {
+  padding: 12px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  vertical-align: middle;
+}
+
+.transaction-row:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.cell-amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.is-positive {
+  color: #74f7c5;
+}
+
+.is-negative {
+  color: #ff7a9a;
+}
+
+/* Summary */
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.summary-item {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.summary-label {
+  font-size: 12px;
+  opacity: 0.75;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.summary-value {
+  font-weight: 800;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .form-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .summary-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- NEW: Status row (messages under form buttons) --- */
+.status-row {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 13px;
+  line-height: 1.35;
+  min-height: 18px;
+}
+
+.status-row:empty {
+  display: none;
+}
+
+.status-info {
+  border-color: rgba(122, 192, 255, 0.25);
+}
+
+.status-ok {
+  border-color: rgba(116, 247, 197, 0.25);
+}
+
+.status-warn {
+  border-color: rgba(255, 200, 92, 0.25);
+}
+
+.status-error {
+  border-color: rgba(255, 122, 154, 0.25);
+}
+
+
+/* --- NEW: Risk column + risk badge --- */
+.col-risk {
+  width: 140px;
+}
+
+.cell-risk {
+  white-space: nowrap;
+}
+
+.risk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.risk-none {
+  opacity: 0.6;
+}
+
+.risk-low {
+  border-color: rgba(116, 247, 197, 0.25);
+  color: #74f7c5;
+}
+
+.risk-medium {
+  border-color: rgba(255, 200, 92, 0.25);
+  color: #ffc85c;
+}
+
+.risk-high {
+  border-color: rgba(255, 122, 154, 0.25);
+  color: #ff7a9a;
+}
+
+
+/* --- NEW: Highlight flagged rows in history table --- */
+.transaction-row.is-flagged td {
+  background: rgba(255, 200, 92, 0.06);
+}
+
+.transaction-row.is-flagged:hover td {
+  background: rgba(255, 200, 92, 0.09);
+}
+
+
+/* --- NEW: Fraud Review panel --- */
+.fraud-review .review-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.review-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.review-subtitle {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.review-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 10px;
+}
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.review-empty {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.02);
+  opacity: 0.8;
+  font-size: 13px;
+}
+
+
+/* Each flagged item card */
+.review-item {
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  padding: 12px;
+}
+
+.review-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.review-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 240px;
+}
+
+.review-item-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.review-item-line.secondary {
+  opacity: 0.85;
+  font-size: 13px;
+}
+
+.review-amount {
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.review-date {
+  opacity: 0.85;
+  font-size: 13px;
+}
+
+.review-location,
+.review-account,
+.review-status {
+  opacity: 0.9;
+}
+
+.review-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Keep base .button styles but add variants for review buttons */
+.review-button {
+  padding: 9px 12px;
+}
+
+.fraud-button {
+  border-color: rgba(255, 122, 154, 0.25);
+}
+
+.notfraud-button {
+  border-color: rgba(116, 247, 197, 0.25);
+}
+
+
+/* Reasons dropdown */
+.review-details {
+  margin-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 10px;
+}
+
+.review-summary {
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.reason-list {
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+
+.reason-item {
+  margin: 6px 0;
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+
+/* --- Responsive tweaks for review panel --- */
+@media (max-width: 520px) {
+  .review-actions {
+    width: 100%;
+  }
+  .review-actions .button {
+    flex: 1;
+  }
+}
